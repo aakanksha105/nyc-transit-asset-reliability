@@ -2,14 +2,18 @@
 
 **[Explore the live Power BI report](https://app.powerbi.com/view?r=eyJrIjoiZTc1NjY2NGEtNDg3ZC00MGU5LTk1ZmQtZjQ2OTI3ZWEwY2M5IiwidCI6IjhjNzhjMTIyLWY3ODEtNDUwMC05YzJhLWY2NDVhNzYyODFmNSJ9)**
 
-Aakanksha Bhondve · Power BI · SQL · Python · DAX
+Aakanksha Bhondve · Power BI · BigQuery · SQL · Python · DAX
 
-[Download PBIX](NYC_Transit_Asset_Reliability.pbix) · [View DAX](Measures.dax) · [SQL checks](audit.sql)
+[Download PBIX](NYC_Transit_Asset_Reliability.pbix) · [View DAX](Measures.dax) · [SQL checks](audit.sql) · [BigQuery warehouse](bigquery) · [Cloud validation](bigquery/cloud-results.json)
 
 **Where should an operations team focus its next review?** In November 2026, the network recorded 47 fewer unplanned outages than a year earlier, yet unavailable equipment hours grew 37.0%. Asset counts and hours of exposure changed too. Weighted availability fell from 96.99% to 96.21%, a decline of 0.79 percentage points using unrounded rates.
 
 
 ![Dashboard preview](Page1.png)
+
+## BigQuery warehouse
+
+Python prepares 85,171 monthly records for 702 assets across 185 stations. [BigQuery SQL](bigquery/warehouse.sql) builds a star schema and tests monthly inspection lists against later outages. The live report uses the embedded snapshot. The [separate BigQuery import project](bigquery/README.md) requires a Desktop refresh with your own Google Cloud credentials.
 
 ## Decision
 

@@ -1,0 +1,13 @@
+{
+  "RowCount": 85171,
+  "AssetCount": 702,
+  "StationCount": 185,
+  "Captured": 6874,
+  "TestOutages": 21823,
+  "Unplanned": 1774,
+  "Top70Outages": 764,
+  "AvailabilityPct": 96.21,
+  "OutagePct": 43.07,
+  "DowntimePct": 14.29,
+  "Passed": true
+}

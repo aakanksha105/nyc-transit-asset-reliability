@@ -1,0 +1,455 @@
+{
+  "compatibilityLevel": 1601,
+  "model": {
+    "culture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "tables": [
+      {
+        "name": "Reliability",
+        "columns": [
+          {
+            "name": "Date",
+            "sourceColumn": "Date",
+            "dataType": "dateTime",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Code",
+            "sourceColumn": "Code",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "MRN",
+            "sourceColumn": "MRN",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Planned",
+            "sourceColumn": "Planned",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Failures",
+            "sourceColumn": "Failures",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Trapped",
+            "sourceColumn": "Trapped",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "MonthsSinceImprovement",
+            "sourceColumn": "MonthsSinceImprovement",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "DayHours",
+            "sourceColumn": "DayHours",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "DayLost",
+            "sourceColumn": "DayLost",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "AMHours",
+            "sourceColumn": "AMHours",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "AMLost",
+            "sourceColumn": "AMLost",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "PMHours",
+            "sourceColumn": "PMHours",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "PMLost",
+            "sourceColumn": "PMLost",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "NetworkRank",
+            "sourceColumn": "NetworkRank",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Cumulative",
+            "sourceColumn": "Cumulative",
+            "dataType": "double",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "RepeatFlag",
+            "sourceColumn": "RepeatFlag",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "LastThree",
+            "sourceColumn": "LastThree",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "PriorList",
+            "sourceColumn": "PriorList",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Reliability",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "let\n    Source = GoogleBigQuery.Database([BillingProject=CloudProject, UseStorageApi=false]),\n    Project = Source{[Name=CloudProject]}[Data],\n    Dataset = Project{[Name=\"nyc_transit\", Kind=\"Schema\"]}[Data],\n    Imported = Dataset{[Name=\"fact_reliability\", Kind=\"Table\"]}[Data],\n    Typed = Table.TransformColumnTypes(Imported, {{\"Date\", type date}})\nin Typed"
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Assets",
+            "expression": "DISTINCTCOUNT(Reliability[Code])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Unplanned",
+            "expression": "SUM(Reliability[Failures])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Scheduled",
+            "expression": "SUM(Reliability[Planned])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Outages",
+            "expression": "[Scheduled] + [Unplanned]",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Entrapments",
+            "expression": "SUM(Reliability[Trapped])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Hours lost",
+            "expression": "SUM(Reliability[DayLost])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Peak hours lost",
+            "expression": "SUM(Reliability[AMLost]) + SUM(Reliability[PMLost])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "24h availability",
+            "expression": "VAR h = SUM(Reliability[DayHours]) RETURN DIVIDE(h - [Hours lost],h)",
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "Peak availability",
+            "expression": "VAR h = SUM(Reliability[AMHours]) + SUM(Reliability[PMHours]) RETURN DIVIDE(h - [Peak hours lost],h)",
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "AM availability",
+            "expression": "VAR h = SUM(Reliability[AMHours]) RETURN DIVIDE(h-SUM(Reliability[AMLost]),h)",
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "PM availability",
+            "expression": "VAR h = SUM(Reliability[PMHours]) RETURN DIVIDE(h-SUM(Reliability[PMLost]),h)",
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "Peak gap (pp)",
+            "expression": "IF(NOT ISBLANK([Peak availability]) && NOT ISBLANK([24h availability]),100*([Peak availability]-[24h availability]))",
+            "formatString": "+0.00;-0.00;0.00"
+          },
+          {
+            "name": "Prior availability",
+            "expression": "CALCULATE([24h availability], SAMEPERIODLASTYEAR('Date'[Date]))",
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "Prior unplanned",
+            "expression": "CALCULATE([Unplanned], SAMEPERIODLASTYEAR('Date'[Date]))",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Unplanned YoY",
+            "expression": "DIVIDE([Unplanned]-[Prior unplanned],[Prior unplanned])",
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "YoY (pp)",
+            "expression": "IF(NOT ISBLANK([Prior availability]) && NOT ISBLANK([24h availability]),100*([24h availability]-[Prior availability]))",
+            "formatString": "+0.00;-0.00;0.00"
+          },
+          {
+            "name": "Repeat assets",
+            "expression": "SUM(Reliability[RepeatFlag])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "3 mo outages",
+            "expression": "SUM(Reliability[LastThree])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Top 70 share",
+            "expression": "DIVIDE(CALCULATE([Unplanned],Reliability[NetworkRank]<=70),[Unplanned])",
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "Downtime share",
+            "expression": "DIVIDE(CALCULATE([Hours lost],Reliability[NetworkRank]<=70),[Hours lost])",
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "Prior list share",
+            "expression": "DIVIDE(CALCULATE([Unplanned],Reliability[PriorList]=1),[Unplanned])",
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "Top 20",
+            "expression": "VAR k = MIN(Reliability[NetworkRank]) VAR pos = CALCULATE(COUNTROWS(Reliability), ALLSELECTED(Asset[Code]),Reliability[NetworkRank] <= k) RETURN IF(ISINSCOPE(Asset[Code]) && NOT ISBLANK(k) && pos<=20,[Unplanned])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Cumulative share",
+            "expression": "VAR k = MIN(Reliability[NetworkRank]) RETURN IF(NOT ISBLANK([Top 20]),DIVIDE(CALCULATE([Unplanned],ALLSELECTED(Asset[Code]),Reliability[NetworkRank]<=k),CALCULATE([Unplanned],ALLSELECTED(Asset[Code]))))",
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "Per asset",
+            "expression": "DIVIDE([Unplanned],[Assets])",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Zero failure loss",
+            "expression": "DIVIDE(CALCULATE([Hours lost],Reliability[Failures]=0),[Hours lost])",
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "Months since major improvement",
+            "expression": "IF(HASONEVALUE(Asset[Code]),MAX(Reliability[MonthsSinceImprovement]))",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Latest 24h availability",
+            "expression": "VAR m = MAX(Reliability[Date]) RETURN CALCULATE([24h availability], REMOVEFILTERS('Date'), 'Date'[Date] = m)",
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "Latest YoY (pp)",
+            "expression": "VAR m = MAX(Reliability[Date]) RETURN CALCULATE([YoY (pp)], REMOVEFILTERS('Date'), 'Date'[Date] = m)",
+            "formatString": "+0.00;-0.00;0.00"
+          },
+          {
+            "name": "Latest Unplanned",
+            "expression": "VAR m = MAX(Reliability[Date]) RETURN CALCULATE([Unplanned], REMOVEFILTERS('Date'), 'Date'[Date] = m)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Latest Unplanned YoY",
+            "expression": "VAR m = MAX(Reliability[Date]) RETURN CALCULATE([Unplanned YoY], REMOVEFILTERS('Date'), 'Date'[Date] = m)",
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "Latest Hours lost",
+            "expression": "VAR m = MAX(Reliability[Date]) RETURN CALCULATE([Hours lost], REMOVEFILTERS('Date'), 'Date'[Date] = m)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Latest Entrapments",
+            "expression": "VAR m = MAX(Reliability[Date]) RETURN CALCULATE([Entrapments], REMOVEFILTERS('Date'), 'Date'[Date] = m)",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Peak unavailable",
+            "expression": "IF(NOT ISBLANK([Peak availability]),1-[Peak availability])",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Full day unavailable",
+            "expression": "IF(NOT ISBLANK([24h availability]),1-[24h availability])",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Peak loss per asset",
+            "expression": "DIVIDE([Peak hours lost],[Assets])",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Top entrapments",
+            "expression": "VAR cohort = TOPN(5, FILTER(ALLSELECTED(Asset[Code]), [Entrapments]>0), [Entrapments], DESC, Asset[Code], ASC) RETURN IF(ISINSCOPE(Asset[Code]) && CONTAINS(cohort, Asset[Code], SELECTEDVALUE(Asset[Code])), [Entrapments])",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "Asset",
+        "columns": [
+          {
+            "name": "Code",
+            "sourceColumn": "Code",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Type",
+            "sourceColumn": "Type",
+            "dataType": "string",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Asset",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "let\n    Source = GoogleBigQuery.Database([BillingProject=CloudProject, UseStorageApi=false]),\n    Project = Source{[Name=CloudProject]}[Data],\n    Dataset = Project{[Name=\"nyc_transit\", Kind=\"Schema\"]}[Data],\n    Imported = Dataset{[Name=\"dim_asset\", Kind=\"Table\"]}[Data]\nin Imported"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Station",
+        "columns": [
+          {
+            "name": "MRN",
+            "sourceColumn": "MRN",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Borough",
+            "sourceColumn": "Borough",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Station",
+            "sourceColumn": "Station",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Complex",
+            "sourceColumn": "Complex",
+            "dataType": "string",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Station",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "let\n    Source = GoogleBigQuery.Database([BillingProject=CloudProject, UseStorageApi=false]),\n    Project = Source{[Name=CloudProject]}[Data],\n    Dataset = Project{[Name=\"nyc_transit\", Kind=\"Schema\"]}[Data],\n    Imported = Dataset{[Name=\"dim_station\", Kind=\"Table\"]}[Data]\nin Imported"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Date",
+        "columns": [
+          {
+            "name": "Date",
+            "sourceColumn": "Date",
+            "dataType": "dateTime",
+            "summarizeBy": "none",
+            "isKey": true,
+            "formatString": "Short Date"
+          },
+          {
+            "name": "Period",
+            "sourceColumn": "Period",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Year",
+            "sourceColumn": "Year",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "MonthNo",
+            "sourceColumn": "MonthNo",
+            "dataType": "int64",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Date",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": "let\n    Source = GoogleBigQuery.Database([BillingProject=CloudProject, UseStorageApi=false]),\n    Project = Source{[Name=CloudProject]}[Data],\n    Dataset = Project{[Name=\"nyc_transit\", Kind=\"Schema\"]}[Data],\n    Imported = Dataset{[Name=\"dim_date\", Kind=\"Table\"]}[Data],\n    Typed = Table.TransformColumnTypes(Imported, {{\"Date\", type date}})\nin Typed"
+            }
+          }
+        ],
+        "dataCategory": "Time"
+      }
+    ],
+    "relationships": [
+      {
+        "name": "d4b1d531-c3a6-4bd7-9266-6eec23c5921c",
+        "fromTable": "Reliability",
+        "fromColumn": "Code",
+        "toTable": "Asset",
+        "toColumn": "Code",
+        "crossFilteringBehavior": "oneDirection"
+      },
+      {
+        "name": "e41f362e-ec5f-4c86-b57c-9d8584620b88",
+        "fromTable": "Reliability",
+        "fromColumn": "MRN",
+        "toTable": "Station",
+        "toColumn": "MRN",
+        "crossFilteringBehavior": "oneDirection"
+      },
+      {
+        "name": "01460e02-511c-43f2-9ea4-5a128960a889",
+        "fromTable": "Reliability",
+        "fromColumn": "Date",
+        "toTable": "Date",
+        "toColumn": "Date",
+        "crossFilteringBehavior": "oneDirection"
+      }
+    ],
+    "expressions": [
+      {
+        "name": "CloudProject",
+        "kind": "m",
+        "expression": "\"replace-with-project-id\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ]
+  }
+}
